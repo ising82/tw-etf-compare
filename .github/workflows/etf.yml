@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     env:
       PYTHONUTF8: "1"
       PYTHONUNBUFFERED: "1"
@@ -66,5 +66,15 @@ jobs:
         with:
           path: docs
 
+      # GitHub 偶爾會找不到剛上傳的網頁檔（Found 0 artifacts），等 30 秒再試一次通常就好；第二次也失敗才算失敗
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: 網站上線失敗時等 30 秒
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
